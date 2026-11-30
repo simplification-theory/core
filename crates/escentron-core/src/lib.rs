@@ -52,3 +52,6 @@ mod tests {
 
 /// Version 2 reference dynamics; the original experimental APIs remain legacy.
 pub mod theory_v2;
+
+/// Current reference dynamics, independent of historical alpha.6.
+pub mod theory_alpha7;
