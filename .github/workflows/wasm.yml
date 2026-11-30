@@ -1,0 +1,29 @@
+name: WebAssembly checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Build browser module
+        run: wasm-pack build crates/escentron-wasm --target web --release --out-dir ../../artifacts/wasm
+      - name: Test actual WebAssembly
+        run: |
+          echo '{"type":"module"}' > artifacts/package.json
+          node scripts/test-wasm.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escentron-wasm-alpha7
+          path: artifacts/wasm
+          if-no-files-found: error
