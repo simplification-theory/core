@@ -35,7 +35,7 @@ impl Simulation {
     #[wasm_bindgen(constructor)]
     pub fn new(particles: &[f64], parameters: &[f64], dt: f64) -> Result<Simulation, JsValue> {
         if parameters.len() != 9 || particles.is_empty()
-            || particles.len() % PARTICLE_STRIDE != 0 || !dt.is_finite() || dt <= 0.0 {
+            || !particles.len().is_multiple_of(PARTICLE_STRIDE) || !dt.is_finite() || dt <= 0.0 {
             return Err(error("Invalid simulation configuration"));
         }
         let c = Constants {
@@ -44,7 +44,7 @@ impl Simulation {
             k_wg: parameters[6], k_wl: parameters[7], reference_dt: parameters[8],
         };
         c.validate().map_err(|e| error(&format!("{e:?}")))?;
-        let states: Vec<_> = particles.chunks_exact(PARTICLE_STRIDE).map(|p| ParticleState {
+        let states: Vec<_> = particles.as_chunks::<PARTICLE_STRIDE>().0.iter().map(|p| ParticleState {
             position: Vector3::new(p[0], p[1], p[2]),
             velocity: Vector3::new(p[3], p[4], p[5]),
             mass: p[6], pulse: p[7],
