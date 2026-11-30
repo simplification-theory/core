@@ -28,7 +28,7 @@ fn two_particle_batch_matches_individual_steps() {
     for _ in 0..100 { b.step(1).unwrap(); }
     assert_eq!(a.snapshot(), b.snapshot());
     assert!(a.snapshot()[0] > -5.);
-    for e in a.energy_snapshot().unwrap().chunks_exact(4) {
+    for e in a.energy_snapshot().unwrap().as_chunks::<4>().0 {
         assert!((e[3] - 13.).abs() < 1e-10);
     }
 }
