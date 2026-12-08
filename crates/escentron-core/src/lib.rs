@@ -1,7 +1,7 @@
 //! Experimental computational core for Simplification Theory.
 //!
-//! This crate currently defines the Escentron data model and energy bookkeeping.
-//! It does not yet integrate equations of motion or claim physical validation.
+//! Version 3 implements the experimental coupled reference dynamics.
+//! Earlier model APIs remain historical; no physical validation is claimed.
 
 mod allocation;
 mod analytic;
@@ -53,5 +53,8 @@ mod tests {
 /// Version 2 reference dynamics; the original experimental APIs remain legacy.
 pub mod theory_v2;
 
-/// Current reference dynamics, independent of historical alpha.6.
+/// Historical Alpha 7 reference dynamics, retained for compatibility.
 pub mod theory_alpha7;
+
+/// Current Version 3 reference dynamics.
+pub mod theory_v3;
