@@ -1,5 +1,5 @@
 use escentron_core::{ParticleState, Vector3};
-use escentron_core::theory_alpha7::{advance_system, energies, Constants, THEORY_VERSION};
+use escentron_core::theory_v3::{advance_system, energies, Constants, THEORY_VERSION};
 use wasm_bindgen::prelude::*;
 
 const PARTICLE_STRIDE: usize = 8;
@@ -31,17 +31,17 @@ pub struct Simulation {
 #[wasm_bindgen]
 impl Simulation {
     /// Particle layout: x, y, z, vx, vy, vz, mass, pulse.
-    /// Constants layout: kg, kl, kk, cg, cl, floor, kwg, kwl, reference_dt.
+    /// Constants layout: kg, kl, kk, cg, cl, floor, kwg, kwl, hollow_ratio, cosmic_energy.
     #[wasm_bindgen(constructor)]
     pub fn new(particles: &[f64], parameters: &[f64], dt: f64) -> Result<Simulation, JsValue> {
-        if parameters.len() != 9 || particles.is_empty()
+        if parameters.len() != 10 || particles.is_empty()
             || !particles.len().is_multiple_of(PARTICLE_STRIDE) || !dt.is_finite() || dt <= 0.0 {
             return Err(error("Invalid simulation configuration"));
         }
         let c = Constants {
             k_g: parameters[0], k_l: parameters[1], k_k: parameters[2],
             c_g: parameters[3], c_l: parameters[4], energy_floor: parameters[5],
-            k_wg: parameters[6], k_wl: parameters[7], reference_dt: parameters[8],
+            k_wg: parameters[6], k_wl: parameters[7], hollow_ratio: parameters[8], cosmic_energy: parameters[9],
         };
         c.validate().map_err(|e| error(&format!("{e:?}")))?;
         let states: Vec<_> = particles.as_chunks::<PARTICLE_STRIDE>().0.iter().map(|p| ParticleState {

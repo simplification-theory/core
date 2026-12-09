@@ -6,7 +6,7 @@ The goal is to implement a testable, reproducible computational model of the pro
 
 ## Status
 
-**Data-contract prototype.** Particle state, parameter validation, neutral radius, algebraic energy bookkeeping, and radial field evaluation are implemented. No target-response law, time integration, or scientific validation is implemented.
+**Version 3.0 experimental reference dynamics.** Coupled three-dimensional integration, universal per-particle cosmic-energy validation, dynamic hollow fields, and energy-preserving saturation. See [Version 3 core](docs/v3-core.md) and the [Alpha 7 archive](docs/archive/alpha7/README.md). Scientific validation remains open.
 
 ## Design goals
 
@@ -17,8 +17,8 @@ The goal is to implement a testable, reproducible computational model of the pro
 
 ## Repository structure
 
-- `crates/escentron-core`: particle state, energy bookkeeping, and source fields (no time integration yet).
-- `crates/escentron-wasm`: reserved for a future WebAssembly adapter (not yet created).
+- `crates/escentron-core`: current Version 3 dynamics, shared types and historical APIs.
+- `crates/escentron-wasm`: WebAssembly adapter for Version 3.
 
 Read the [data contract](docs/data-contract.md) for definitions, unresolved units and assumptions.\n\n## Build
 
