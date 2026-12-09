@@ -37,8 +37,22 @@ fn feasible(s: &ParticleState, c: &Constants) -> bool {
 
 /// Freeze the projected field coupling over one implicit midpoint step.
 /// Saturation scales all coupled increments, never clips a reservoir.
-pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
-    -> Result<ParticleState, Error> {
+#[derive(Debug, Clone, Copy)]
+pub struct StepTrace {
+    pub gravitational: Vector3,
+    pub levitational: Vector3,
+    pub resultant: Vector3,
+    pub eta: f64,
+    pub alpha: f64,
+    pub acceleration: Vector3,
+}
+
+pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64) -> Result<ParticleState, Error> {
+    advance_traced(s, fields, c, dt).map(|(state, _)| state)
+}
+
+pub fn advance_traced(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
+    -> Result<(ParticleState, StepTrace), Error> {
     let before = energies(s, c)?.total();
     if !dt.is_finite() || dt <= 0.0 {
         return Err(Error::InvalidInput);
@@ -56,7 +70,7 @@ pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
             ..*s
         };
         energies(&next, c)?;
-        return Ok(next);
+        return Ok((next, StepTrace { gravitational: ag, levitational: al, resultant: a, eta: 0.0, alpha: 1.0, acceleration: Vector3::ZERO }));
     }
     let direction = Vector3::new(a.x / length, a.y / length, a.z / length);
     let eta = (dot(ag, direction) / length).clamp(0.0, 1.0);
@@ -69,8 +83,8 @@ pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
         return Err(Error::NonFinite);
     }
     let full = coupling.candidate(s, c, dt, 1.0);
-    let next = if feasible(&full, c) {
-        full
+    let (next, alpha) = if feasible(&full, c) {
+        (full, 1.0)
     } else {
         let mut low = 0.0;
         let mut high = 1.0;
@@ -88,11 +102,13 @@ pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
                 high = mid;
             }
         }
-        accepted
+        (accepted, low)
     };
     let after = energies(&next, c)?.total();
     if (after - before).abs() > 128.0 * f64::EPSILON * before {
         return Err(Error::EnergyMismatch);
     }
-    Ok(next)
+    let acceleration = scale(add(next.velocity, scale(s.velocity, -1.0)), 1.0 / dt);
+    if !acceleration.is_finite() { return Err(Error::NonFinite); }
+    Ok((next, StepTrace { gravitational: ag, levitational: al, resultant: a, eta, alpha, acceleration }))
 }

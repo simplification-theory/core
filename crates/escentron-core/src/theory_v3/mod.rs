@@ -3,9 +3,9 @@ mod fields;
 mod midpoint;
 
 pub use fields::incident_fields;
-pub use midpoint::advance;
+pub use midpoint::{advance, advance_traced, StepTrace};
 
-use crate::{EnergyBreakdown, ParticleState, Vector3};
+use crate::{EnergyBreakdown, FieldTotals, ParticleState, Vector3};
 
 pub const THEORY_VERSION: &str = "3.0";
 pub const ENERGY_REL_TOLERANCE: f64 = 1e-8;
@@ -68,16 +68,34 @@ pub fn energies(s: &ParticleState, c: &Constants) -> Result<EnergyBreakdown, Err
 /// Every particle reads the same immutable previous state.
 pub fn advance_system(states: &[ParticleState], c: &Constants, dt: f64)
     -> Result<Vec<ParticleState>, Error> {
+    let mut next = Vec::with_capacity(states.len());
+    let mut traces = Vec::with_capacity(states.len());
+    advance_into(states, &mut next, &mut traces, c, dt, None)?;
+    Ok(next)
+}
+
+/// Read only the previous buffer. The caller publishes the next buffer only on success.
+/// Optional prescribed fields are an explicit laboratory input, not a second solver.
+pub fn advance_into(states: &[ParticleState], next: &mut Vec<ParticleState>,
+    traces: &mut Vec<StepTrace>, c: &Constants, dt: f64,
+    prescribed: Option<&[FieldTotals]>) -> Result<(), Error> {
     c.validate()?;
-    if !dt.is_finite() || dt <= 0.0 {
+    if !dt.is_finite() || dt <= 0.0 || prescribed.is_some_and(|f| f.len() != states.len()) {
         return Err(Error::InvalidInput);
     }
-    for s in states {
-        energies(s, c)?;
+    for s in states { energies(s, c)?; }
+    next.clear();
+    traces.clear();
+    for (i, s) in states.iter().enumerate() {
+        let fields = match prescribed {
+            Some(f) => f[i],
+            None => incident_fields(states, i, c)?,
+        };
+        let (state, trace) = advance_traced(s, fields, c, dt)?;
+        next.push(state);
+        traces.push(trace);
     }
-    states.iter().enumerate().map(|(i, s)| {
-        advance(s, incident_fields(states, i, c)?, c, dt)
-    }).collect()
+    Ok(())
 }
 
 fn add(a: Vector3, b: Vector3) -> Vector3 {

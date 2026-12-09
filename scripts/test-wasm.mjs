@@ -37,3 +37,20 @@ try {
   assert.throws(() => new Simulation(depleted, constants, 0.001), /ReservoirFloor/);
 } finally { sim.free(); }
 console.log("WebAssembly interface smoke tests passed");
+
+const lab = new Simulation(new Float64Array([0,0,0,0,0,0,1,1]), new Float64Array([1,1,1,1,1,1e-4,1,1,2e-5,2]), .01);
+try {
+  lab.step_with_fields(new Float64Array([1,0,0,-1,0,0]), .01);
+  assert.deepEqual([...lab.snapshot()], [0,0,0,0,0,0,1,1]);
+  assert.equal(lab.trace_snapshot()[11],0);
+  lab.step_with_fields(new Float64Array([1,0,0,0,.5,0]), .01);
+  assert(lab.snapshot()[3]>0);
+  assert(Math.abs(lab.energy_snapshot()[3]-2)<1e-12);
+  assert.equal(lab.trace_snapshot().length,14);
+  const old=lab.snapshot();
+  assert.throws(()=>lab.step_with_fields(new Float64Array([NaN,0,0,0,0,0]),.01));
+  assert.deepEqual(lab.snapshot(),old);
+  assert.equal(lab.tick(),2);
+  lab.reset();
+  assert.equal(lab.trace_snapshot().length,0);
+} finally { lab.free(); }
