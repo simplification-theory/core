@@ -1,5 +1,5 @@
-use escentron_core::{ParticleState, Vector3};
-use escentron_core::theory_v3::{advance_system, energies, Constants, THEORY_VERSION};
+use escentron_core::{ParticleState, Vector3, FieldTotals, GravitationalField, LevitationalField};
+use escentron_core::theory_v3::{advance_into, energies, Constants, StepTrace, THEORY_VERSION};
 use wasm_bindgen::prelude::*;
 
 const PARTICLE_STRIDE: usize = 8;
@@ -23,6 +23,10 @@ pub fn energy_stride() -> usize { ENERGY_STRIDE }
 pub struct Simulation {
     initial: Vec<ParticleState>,
     states: Vec<ParticleState>,
+    next: Vec<ParticleState>,
+    traces: Vec<StepTrace>,
+    next_traces: Vec<StepTrace>,
+    elapsed: f64,
     constants: Constants,
     dt: f64,
     tick: u32,
@@ -52,31 +56,64 @@ impl Simulation {
         for s in &states {
             energies(s, &c).map_err(|e| error(&format!("{e:?}")))?;
         }
-        Ok(Self { initial: states.clone(), states, constants: c, dt, tick: 0 })
+        Ok(Self { initial: states.clone(), states, next: Vec::new(), traces: Vec::new(), next_traces: Vec::new(), elapsed: 0.0, constants: c, dt, tick: 0 })
     }
 
     /// Atomic batch: a failed step does not modify the visible state or tick.
     pub fn step(&mut self, count: u32) -> Result<(), JsValue> {
         if count > MAX_BATCH { return Err(error("Step batch exceeds 4096")); }
         let tick = self.tick.checked_add(count).ok_or_else(|| error("Tick overflow"))?;
-        let mut next = self.states.clone();
+        if count == 0 { return Ok(()); }
+        let previous = self.states.clone();
+        let previous_traces = self.traces.clone();
         for _ in 0..count {
-            next = advance_system(&next, &self.constants, self.dt)
-                .map_err(|e| error(&format!("{e:?}")))?;
+            if let Err(e) = self.advance_cycle(self.dt, None) {
+                self.states = previous;
+                self.traces = previous_traces;
+                return Err(e);
+            }
         }
-        self.states = next;
         self.tick = tick;
+        self.elapsed += f64::from(count) * self.dt;
         Ok(())
+    }
+
+    /// Prescribed laboratory fields, six values per particle (gravity xyz, levitation xyz).
+    /// Uses the exact same core cycle and double buffers, with a caller-selected time step.
+    pub fn step_with_fields(&mut self, fields: &[f64], dt: f64) -> Result<(), JsValue> {
+        if fields.len() != self.states.len() * 6 { return Err(error("Invalid field layout")); }
+        let tick = self.tick.checked_add(1).ok_or_else(|| error("Tick overflow"))?;
+        let input: Vec<_> = fields.as_chunks::<6>().0.iter().map(|f| FieldTotals {
+            gravitational: GravitationalField(Vector3::new(f[0], f[1], f[2])),
+            levitational: LevitationalField(Vector3::new(f[3], f[4], f[5])),
+        }).collect();
+        self.advance_cycle(dt, Some(&input))?;
+        self.tick = tick;
+        self.elapsed += dt;
+        Ok(())
+    }
+
+    /// Last accepted cycle: ag.xyz, al.xyz, resultant.xyz, eta, alpha, acceleration.xyz.
+    /// Empty before the first cycle or after reset.
+    pub fn trace_snapshot(&self) -> Vec<f64> {
+        self.traces.iter().flat_map(|t| [
+            t.gravitational.x, t.gravitational.y, t.gravitational.z,
+            t.levitational.x, t.levitational.y, t.levitational.z,
+            t.resultant.x, t.resultant.y, t.resultant.z,
+            t.eta, t.alpha, t.acceleration.x, t.acceleration.y, t.acceleration.z,
+        ]).collect()
     }
 
     pub fn reset(&mut self) {
         self.states.clone_from(&self.initial);
         self.tick = 0;
+        self.elapsed = 0.0;
+        self.traces.clear();
     }
 
     pub fn tick(&self) -> u32 { self.tick }
 
-    pub fn time(&self) -> f64 { f64::from(self.tick) * self.dt }
+    pub fn time(&self) -> f64 { self.elapsed }
 
     pub fn particle_count(&self) -> usize { self.states.len() }
 
@@ -95,5 +132,15 @@ impl Simulation {
             output.extend([e.gravitational, e.kinetic, e.levitational, e.total()]);
         }
         Ok(output)
+    }
+}
+
+impl Simulation {
+    fn advance_cycle(&mut self, dt: f64, fields: Option<&[FieldTotals]>) -> Result<(), JsValue> {
+        advance_into(&self.states, &mut self.next, &mut self.next_traces, &self.constants, dt, fields)
+            .map_err(|e| error(&format!("{e:?}")))?;
+        std::mem::swap(&mut self.states, &mut self.next);
+        std::mem::swap(&mut self.traces, &mut self.next_traces);
+        Ok(())
     }
 }
