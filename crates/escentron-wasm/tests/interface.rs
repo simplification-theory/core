@@ -5,7 +5,7 @@ fn free_motion_and_reset() {
     let initial = [0.,0.,0.,1.,0.,0.,2.,3.];
     let constants = [1.,1.,1.,1.,1.,1e-6,1.,1.,2e-5,14.];
     let mut s = Simulation::new(&initial, &constants, 0.125).unwrap();
-    assert_eq!(theory_version(), "3.0");
+    assert_eq!(theory_version(), "3.1-alpha.1");
     assert_eq!(particle_stride(), 8);
     assert_eq!(energy_stride(), 4);
     s.step(8).unwrap();

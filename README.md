@@ -6,7 +6,7 @@ The goal is to implement a testable, reproducible computational model of the pro
 
 ## Status
 
-**Version 3.0 experimental reference dynamics.** Coupled three-dimensional integration, universal per-particle cosmic-energy validation, dynamic hollow fields, and energy-preserving saturation. See [Version 3 core](docs/v3-core.md) and the [Alpha 7 archive](docs/archive/alpha7/README.md). Scientific validation remains open.
+**3.1-alpha.1** keeps the V3 acceleration law and reservoir shares. The solver evaluates the two ends of each step symmetrically, including moving sources. Read the [equations and regression results](docs/v3-core.md) and [browser interface](docs/wasm-interface.md). The [3.0 baseline](https://github.com/nimamin/simplification-theory-core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) and [Alpha 7 archive](docs/archive/alpha7/README.md) remain available for comparison.
 
 ## Design goals
 
@@ -20,7 +20,9 @@ The goal is to implement a testable, reproducible computational model of the pro
 - `crates/escentron-core`: current Version 3 dynamics, shared types and historical APIs.
 - `crates/escentron-wasm`: WebAssembly adapter for Version 3.
 
-Read the [data contract](docs/data-contract.md) for definitions, unresolved units and assumptions.\n\n## Build
+The [earlier data contract](docs/data-contract.md) covers legacy APIs. Use the quadratic energies in the [V3 specification](docs/v3-core.md) for this release.
+
+## Build
 
 Install a recent stable Rust toolchain and run:
 

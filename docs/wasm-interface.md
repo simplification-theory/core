@@ -1,11 +1,23 @@
-# Browser interface — alpha.7
+# Browser interface for 3.1-alpha.1
 
-The escentron-wasm crate is an adapter only. All physics is delegated to theory_alpha7::advance_system. No Three.js or rendering logic belongs here.
+The Rust crates use Cargo version 3.1.0-alpha.1. The browser function theory_version() returns 3.1-alpha.1. Simulation uses the same V3 solver as the native core. The 3.0 array layouts are unchanged.
 
-Build: wasm-pack build crates/escentron-wasm --target web --release --out-dir ../../artifacts/wasm
+    wasm-pack build crates/escentron-wasm --target web --release --out-dir ../../artifacts/wasm
+    node scripts/test-wasm.mjs
 
-Initialize the generated JavaScript module with its corresponding .wasm file. Construct Simulation(particles, parameters, dt) using Float64Array values. Particle stride: x,y,z,vx,vy,vz,mass,pulse. Parameter order: kg,kl,kk,cg,cl,energy_floor,kwg,kwl,reference_dt. All values use model units, not calibrated SI units.
+Initialize the generated JavaScript with its matching WebAssembly binary. Construct Simulation(particles, parameters, dt) with Float64Array inputs and a positive step in model units.
 
-Call step(count) with 0–4096 fixed steps; snapshot() returns a copied Float64Array of particle states. energy_snapshot() returns gravitational, kinetic, levitational, total per particle. tick(), time(), particle_count(), reset() and free() manage the simulation lifecycle. The viewer must stop and report errors, not invent collisions or discard failed steps. Batches are atomic.
+| Data | Order |
+|---|---|
+| Particle | x, y, z, vx, vy, vz, mass, pulse |
+| Parameters | kg, kl, kk, cg, cl, energy_floor, kwg, kwl, hollow_ratio, cosmic_energy |
+| Energy | gravitational, kinetic, levitational, total |
+| Prescribed field | gravity xyz, levitation xyz per particle |
+| Trace | gravitational response xyz, levitational response xyz, resultant xyz, gravitational share, common floor factor, applied acceleration xyz |
 
-Pin the exact compiled module and configuration with every established experiment. The public viewer will not expose parameter editing. The adapter does not yet implement the website viewer. CI builds the browser module and tests it in Node before uploading the artifact. The spatial integrator is inherited from alpha.7 and remains provisional.
+- step(count) accepts 0 through 4096 steps. Sources and receivers evolve together. A failed batch preserves the visible state, trace, tick and elapsed time.
+- step_with_fields(fields, dt) holds each supplied field vector constant for one step. The receiver weights and shares still converge together. The caller chooses how to sample any external spatial field.
+- snapshot(), energy_snapshot() and trace_snapshot() return copies. The trace describes the last accepted step and is empty before the first step or after reset().
+- tick(), time(), particle_count(), reset() and free() manage the simulation lifecycle.
+
+NoConvergence means the endpoint iteration did not settle. Keep the last accepted state and use a smaller step. See [the numerical criteria](v3-core.md). No viewer deployment is part of this alpha.
