@@ -8,8 +8,7 @@ struct Coupling {
 }
 
 impl Coupling {
-    fn candidate(&self, s: &ParticleState, c: &Constants, dt: f64, alpha: f64)
-        -> ParticleState {
+    fn candidate(&self, s: &ParticleState, c: &Constants, dt: f64, alpha: f64) -> ParticleState {
         let bg = alpha * self.bg;
         let bl = alpha * self.bl;
         let cg = (c.k_k / c.k_g) * bg;
@@ -17,7 +16,9 @@ impl Coupling {
         let v = dot(s.velocity, self.direction);
         let denominator = 1.0 + bg * cg + bl * cl;
         let q = (v + bg * s.mass + bl * s.pulse) / denominator;
-        let velocity = add(s.velocity, scale(self.direction, 2.0 * (q - v)));
+        // Compute q - v directly for weak fields.
+        let dv = (bg * (s.mass - cg * v) + bl * (s.pulse - cl * v)) / denominator;
+        let velocity = add(s.velocity, scale(self.direction, 2.0 * dv));
         ParticleState {
             position: add(s.position, scale(add(s.velocity, velocity), dt * 0.5)),
             velocity,
@@ -28,15 +29,17 @@ impl Coupling {
 }
 
 fn feasible(s: &ParticleState, c: &Constants) -> bool {
-    s.mass > 0.0 && s.pulse > 0.0
+    s.mass > 0.0
+        && s.pulse > 0.0
         && c.k_g * s.mass * s.mass >= c.energy_floor
         && c.k_l * s.pulse * s.pulse >= c.energy_floor
-        && s.mass.is_finite() && s.pulse.is_finite()
-        && s.velocity.is_finite() && s.position.is_finite()
+        && s.mass.is_finite()
+        && s.pulse.is_finite()
+        && s.velocity.is_finite()
+        && s.position.is_finite()
 }
 
-/// Freeze the projected field coupling over one implicit midpoint step.
-/// Saturation scales all coupled increments, never clips a reservoir.
+/// Coupled response evaluated at the converged midpoint, before and after the floor limit.
 #[derive(Debug, Clone, Copy)]
 pub struct StepTrace {
     pub gravitational: Vector3,
@@ -47,18 +50,20 @@ pub struct StepTrace {
     pub acceleration: Vector3,
 }
 
-pub fn advance(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64) -> Result<ParticleState, Error> {
-    advance_traced(s, fields, c, dt).map(|(state, _)| state)
-}
-
-pub fn advance_traced(s: &ParticleState, fields: FieldTotals, c: &Constants, dt: f64)
-    -> Result<(ParticleState, StepTrace), Error> {
+/// Solve the energy-preserving V3 equations from the original state with
+/// one estimate of the common midpoint. Each iteration replaces this estimate.
+pub(super) fn candidate(
+    s: &ParticleState,
+    end: &ParticleState,
+    fields: FieldTotals,
+    c: &Constants,
+    dt: f64,
+) -> Result<(ParticleState, StepTrace), Error> {
+    let mass = 0.5 * (s.mass + end.mass);
+    let pulse = 0.5 * (s.pulse + end.pulse);
     let before = energies(s, c)?.total();
-    if !dt.is_finite() || dt <= 0.0 {
-        return Err(Error::InvalidInput);
-    }
-    let ag = scale(fields.gravitational.0, c.k_wg * s.mass);
-    let al = scale(fields.levitational.0, c.k_wl * s.pulse);
+    let ag = scale(fields.gravitational.0, c.k_wg * mass);
+    let al = scale(fields.levitational.0, c.k_wl * pulse);
     let a = add(ag, al);
     let length = norm(a);
     if !ag.is_finite() || !al.is_finite() || !length.is_finite() {
@@ -70,14 +75,24 @@ pub fn advance_traced(s: &ParticleState, fields: FieldTotals, c: &Constants, dt:
             ..*s
         };
         energies(&next, c)?;
-        return Ok((next, StepTrace { gravitational: ag, levitational: al, resultant: a, eta: 0.0, alpha: 1.0, acceleration: Vector3::ZERO }));
+        return Ok((
+            next,
+            StepTrace {
+                gravitational: ag,
+                levitational: al,
+                resultant: a,
+                eta: 0.0,
+                alpha: 1.0,
+                acceleration: Vector3::ZERO,
+            },
+        ));
     }
     let direction = Vector3::new(a.x / length, a.y / length, a.z / length);
     let eta = (dot(ag, direction) / length).clamp(0.0, 1.0);
     let coupling = Coupling {
         direction,
-        bg: dt * 0.5 * eta * length / s.mass,
-        bl: dt * 0.5 * (1.0 - eta) * length / s.pulse,
+        bg: dt * 0.5 * eta * length / mass,
+        bl: dt * 0.5 * (1.0 - eta) * length / pulse,
     };
     if !coupling.bg.is_finite() || !coupling.bl.is_finite() || !eta.is_finite() {
         return Err(Error::NonFinite);
@@ -109,6 +124,18 @@ pub fn advance_traced(s: &ParticleState, fields: FieldTotals, c: &Constants, dt:
         return Err(Error::EnergyMismatch);
     }
     let acceleration = scale(add(next.velocity, scale(s.velocity, -1.0)), 1.0 / dt);
-    if !acceleration.is_finite() { return Err(Error::NonFinite); }
-    Ok((next, StepTrace { gravitational: ag, levitational: al, resultant: a, eta, alpha, acceleration }))
+    if !acceleration.is_finite() {
+        return Err(Error::NonFinite);
+    }
+    Ok((
+        next,
+        StepTrace {
+            gravitational: ag,
+            levitational: al,
+            resultant: a,
+            eta,
+            alpha,
+            acceleration,
+        },
+    ))
 }
