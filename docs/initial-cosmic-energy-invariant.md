@@ -1,10 +1,12 @@
 # Mandatory experiment invariant: equal initial cosmic energy
 
+This invariant applies to elementary Escentrons. In a [composite representation](escentron-principles.md), compare the budget per constituent, $E_{c,N}/N=E_{c,1}$. The V3.1 solver validates one common budget for elementary particles. The historical comparison below predates the current quadratic model.
+
 **Author's binding requirement (2026-11-22):** In every valid Simplification Theory simulation, all Escentrons **must begin with exactly the same cosmic energy** `E_c`, even when their initial gravitational, levitational, and kinetic energy allocations differ.
 
 For every particle `i`: `E_g_i(0) + E_l_i(0) + E_k_i(0) = E_c`, with one **shared** `E_c` for all particles. Do not compare or use experimental results from a setup that violates this invariant. Validate it programmatically before simulation. Subsequent total energy must be individually conserved for each particle, subject to explicit numerical precision handling. The author explicitly requested this requirement never be forgotten.
 
-## Current identical-particle comparison
+## Historical identical-particle comparison
 
 Two *identical* Escentrons at rest: each `E_g=5, E_l=5, E_k=0, E_c=10`; initial separation `r=10`, `G=50, k_g=k_l=k_k=1`. For these two particles, initial neutral distance is `r_eq = E_l1*E_l2/(E_g1*E_g2) = 1`.
 

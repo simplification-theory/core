@@ -1,5 +1,7 @@
 # Simplification Theory — The Three Escentron Postulates
 
+> Historical specification. For current definitions see [Principles of the Escentron](escentron-principles.md) and the [V3.1 solver](v3-core.md). Version-specific terminology below belongs to this earlier model.
+
 Version 2.0 · revision alpha.6 · 28 November 2026
 
 ## I. Individual cosmic energy
