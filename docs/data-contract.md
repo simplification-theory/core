@@ -1,5 +1,7 @@
 # Escentron core: data contract (draft v0.24)
 
+> Historical specification. For current definitions see [Principles of the Escentron](escentron-principles.md) and the [V3.1 solver](v3-core.md). Version-specific terminology below belongs to this earlier model.
+
 This document describes the **data representation and algebraic relations**, not a completed dynamics specification. The equations below describe hypotheses of Simplification Theory; they are not experimentally verified.
 
 ## State of one particle

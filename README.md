@@ -4,6 +4,10 @@ A Rust simulation core for the **Simplification Theory** research project.
 
 The goal is to implement a testable, reproducible computational model of the proposed *Escentron* particle dynamics. This is an exploratory scientific model, not an established description of nature.
 
+## Theory
+
+Start with [Principles of the Escentron](docs/escentron-principles.md). The two hypotheses describe the scope of the model. Four principles define energy and fields. Five principles of dynamics describe work, the feedback loops, the shared clock, finite fields and composite Escentrons. The final section identifies the physical and numerical choices behind the current solver.
+
 ## Status
 
 **3.1-alpha.1** keeps the V3 acceleration law and reservoir shares. The solver evaluates the two ends of each step symmetrically, including moving sources. Read the [equations and regression results](docs/v3-core.md) and [browser interface](docs/wasm-interface.md). The [3.0 baseline](https://github.com/nimamin/simplification-theory-core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) and [Alpha 7 archive](docs/archive/alpha7/README.md) remain available for comparison.

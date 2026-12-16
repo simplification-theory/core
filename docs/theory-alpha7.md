@@ -1,5 +1,7 @@
 # Reference implementation — 2.0 alpha.7
 
+> Historical specification. For current definitions see [Principles of the Escentron](escentron-principles.md) and the [V3.1 solver](v3-core.md). Version-specific terminology below belongs to this earlier model.
+
 The current API is `escentron_core::theory_alpha7`. The historical `theory_v2` API remains unchanged (alpha.6). Older root-level APIs are historical too and must not be used by new experiments.
 
 - Quadratic reservoir energies: Eg = kg*m²; El = kl*p²; Ek = kk*|v|².

@@ -2,6 +2,12 @@
 
 This alpha preserves the V3 acceleration law, the clipped projection that assigns reservoir shares, the positive floor and the hollow convention. It changes how a finite step samples the state and the fields. The [3.0 baseline](https://github.com/nimamin/simplification-theory-core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) sampled fields and projected coefficients at the start of the step. On a radial approach this sampled the weaker end of an interval, then the stronger end on departure.
 
+## Relation to the principles
+
+The [Escentron principles](escentron-principles.md) define potential energy as $E_p=E_g+E_\ell$ and signed net work as $W=\Delta K=-\Delta E_p$. Both channels pass through the kinetic reservoir. The controller integrates mass, pulse and velocity with feedback. Position integrates velocity along a locally open path. The next field evaluation uses the updated geometry.
+
+One accepted interval $h$ advances both the internal response and position. The common limiter scales the velocity response, while position still integrates over the full $h$. A solver iteration advances neither clock nor position independently. This numerical interval is adjustable. The physical origin of its duration remains open.
+
 ## Decisions carried forward
 
 - Use the same response for approach, braking, rest and departure. No direction-dependent gain, history flag, smoothing near zero speed or imposed reflection.
