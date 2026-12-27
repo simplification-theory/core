@@ -1,6 +1,6 @@
 # Escentron 3.1-alpha.1
 
-This alpha preserves the V3 acceleration law, the clipped projection that assigns reservoir shares, the positive floor and the hollow convention. It changes how a finite step samples the state and the fields. The [3.0 baseline](https://github.com/nimamin/simplification-theory-core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) sampled fields and projected coefficients at the start of the step. On a radial approach this sampled the weaker end of an interval, then the stronger end on departure.
+This alpha preserves the V3 acceleration law, the clipped projection that assigns reservoir shares, the positive floor and the hollow convention. It changes how a finite step samples the state and the fields. The [3.0 baseline](https://github.com/simplification-theory/core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) sampled fields and projected coefficients at the start of the step. On a radial approach this sampled the weaker end of an interval, then the stronger end on departure.
 
 ## Relation to the principles
 
