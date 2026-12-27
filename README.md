@@ -1,6 +1,8 @@
-# Simplification Theory — Simulation Core
+# Simplification Theory — Reference Implementation
 
-A Rust simulation core for the **Simplification Theory** research project.
+Theory and original implementation by **Nima Amin**.
+
+This repository contains the Rust simulation core and WebAssembly adapter for [Simplification Theory](https://simplificationtheory.org/).
 
 The goal is to implement a testable, reproducible computational model of the proposed *Escentron* particle dynamics. This is an exploratory scientific model, not an established description of nature.
 
@@ -10,12 +12,12 @@ Start with [Principles of the Escentron](docs/escentron-principles.md). The two 
 
 ## Status
 
-**3.1-alpha.1** keeps the V3 acceleration law and reservoir shares. The solver evaluates the two ends of each step symmetrically, including moving sources. Read the [equations and regression results](docs/v3-core.md) and [browser interface](docs/wasm-interface.md). The [3.0 baseline](https://github.com/nimamin/simplification-theory-core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) and [Alpha 7 archive](docs/archive/alpha7/README.md) remain available for comparison.
+**3.1-alpha.1** keeps the V3 acceleration law and reservoir shares. The solver evaluates the two ends of each step symmetrically, including moving sources. Read the [equations and regression results](docs/v3-core.md) and [browser interface](docs/wasm-interface.md). The [3.0 baseline](https://github.com/simplification-theory/core/tree/32c19c4d0858351393a3ad2538dc9399553a9f33) and [Alpha 7 archive](docs/archive/alpha7/README.md) remain available for comparison.
 
 ## Design goals
 
 - Keep the mathematical model independent from rendering and UI.
-- Support native execution and future WebAssembly bindings.
+- Support native execution and browser simulations through WebAssembly.
 - Make model assumptions, units, constants, and numerical integration methods explicit.
 - Add tests and reproducible examples as the model evolves.
 
